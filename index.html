@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chinh Phục Kiến Thức Sinh Học 11</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #e0f2f1 0%, #ffffff 100%);
+            min-height: 100-vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        .btn-option {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .timer-bar {
+            transition: width 1s linear;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Game Container -->
+    <div id="game-container" class="w-full max-w-2xl glass-card p-6 md:p-10 animate__animated animate__fadeIn">
+        
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center">
+            <div class="mb-6">
+                <span class="text-6xl">🌿</span>
+            </div>
+            <h1 class="text-3xl font-bold text-green-700 mb-4">THỬ THÁCH SINH HỌC 11</h1>
+            <p class="text-gray-600 mb-8">Chào mừng các em đến với trò chơi ôn tập kiến thức Cảm ứng, Sinh trưởng và Phát triển!</p>
+            <div class="bg-green-50 p-4 rounded-xl mb-8 text-left inline-block">
+                <p>📝 <b>Số câu hỏi:</b> 25 câu</p>
+                <p>⏱️ <b>Thời gian:</b> 45 giây/câu</p>
+                <p>🏆 <b>Thang điểm:</b> 10 điểm/câu đúng</p>
+            </div>
+            <button onclick="startGame()" class="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl text-xl shadow-lg transition-all transform hover:scale-105">
+                BẮT ĐẦU NGAY
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-sm font-bold text-green-600 px-3 py-1 bg-green-100 rounded-full">
+                    CÂU: <span id="current-q-num">1</span>/25
+                </div>
+                <div class="text-sm font-bold text-blue-600 px-3 py-1 bg-blue-100 rounded-full">
+                    ĐIỂM: <span id="current-score">0</span>
+                </div>
+            </div>
+
+            <!-- Timer -->
+            <div class="w-full bg-gray-200 h-3 rounded-full mb-8 overflow-hidden">
+                <div id="timer-bar" class="timer-bar bg-orange-500 h-full w-full"></div>
+            </div>
+
+            <h2 id="question-text" class="text-xl font-semibold text-gray-800 mb-8 min-h-[80px]">
+                Nội dung câu hỏi sẽ hiển thị ở đây?
+            </h2>
+
+            <div id="options-container" class="grid gap-4">
+                <!-- Options will be injected here -->
+            </div>
+        </div>
+
+        <!-- Feedback Overlay -->
+        <div id="feedback-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-3xl p-8 max-w-md w-full text-center animate__animated animate__zoomIn">
+                <div id="feedback-icon" class="text-6xl mb-4"></div>
+                <h3 id="feedback-title" class="text-2xl font-bold mb-2"></h3>
+                <p id="feedback-msg" class="text-gray-600 mb-6"></p>
+                <div id="feedback-explanation" class="bg-gray-50 p-4 rounded-xl text-left text-sm text-gray-700 mb-6 border-l-4 border-green-500 italic">
+                </div>
+                <button onclick="nextQuestion()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-all">
+                    TIẾP TỤC
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center">
+            <h2 class="text-4xl font-bold text-green-700 mb-2">HOÀN THÀNH!</h2>
+            <p class="text-gray-500 mb-8">Chúc mừng em đã vượt qua bài kiểm tra</p>
+            
+            <div class="relative inline-block mb-8">
+                <div class="w-40 h-40 rounded-full border-8 border-green-100 flex items-center justify-center">
+                    <div class="text-center">
+                        <span id="final-score" class="text-5xl font-black text-green-600">0</span>
+                        <p class="text-gray-400 font-bold">/ 250</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="performance-msg" class="text-xl font-bold text-gray-700 mb-8"></div>
+            
+            <button onclick="location.reload()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 px-8 rounded-xl transition-all">
+                LÀM LẠI TRÒ CHƠI
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: "Hình thức cảm ứng của các động vật đơn bào như Amoeba (Trùng biến hình) diễn ra như thế nào?",
+                options: ["Phản ứng cục bộ", "Phản ứng bằng hệ thần kinh dạng lưới", "Phản ứng toàn thân bằng cách co rút hoặc di chuyển", "Phản ứng phức tạp thông qua cung phản xạ"],
+                ans: 2,
+                explain: "Theo nội dung bài 13, các động vật chưa có hệ thần kinh như Amoeba phản ứng với kích thích bằng cách co rút chất nguyên sinh hoặc di chuyển toàn thân."
+            },
+            {
+                q: "Cung phản xạ ở động vật có hệ thần kinh dạng ống gồm bao nhiêu khâu?",
+                options: ["3 khâu", "4 khâu", "5 khâu", "6 khâu"],
+                ans: 2,
+                explain: "Dựa vào sơ đồ bài 13, một cung phản xạ điển hình bao gồm đầy đủ 5 khâu là thụ thể tiếp nhận kích thích, đường dẫn truyền vào, trung ương thần kinh, đường dẫn truyền ra và cơ quan trả lời."
+            },
+            {
+                q: "Đặc điểm nào sau đây là của tập tính bẩm sinh?",
+                options: ["Được hình thành qua quá trình học tập và rèn luyện", "Do di truyền, sinh ra đã có và mang tính bền vững", "Rất linh hoạt và có thể thay đổi theo môi trường", "Chỉ xuất hiện ở những động vật có hệ thần kinh phát triển"],
+                ans: 1,
+                explain: "Theo bài 14, tập tính bẩm sinh có đặc điểm là do di truyền, bền vững và không cần qua học tập, ví dụ như nhện giăng tơ hay gà con mổ trứng."
+            },
+            {
+                q: "Trong các hình thức học tập ở động vật, 'In vết' thường diễn ra mạnh mẽ nhất ở giai đoạn nào?",
+                options: ["Giai đoạn con vật đã trưởng thành", "Giai đoạn già hóa", "Giai đoạn mới sinh ra hoặc mới nở", "Suốt đời của cá thể"],
+                ans: 2,
+                explain: "Hình ảnh trong bài 14 cho thấy in vết (imprinting) thường xảy ra ở giai đoạn đầu đời, ví dụ như vịt con đi theo vật chuyển động đầu tiên chúng thấy."
+            },
+            {
+                q: "Sinh trưởng ở sinh vật được định nghĩa là gì?",
+                options: ["Quá trình phân hóa tế bào để tạo ra các cơ quan mới", "Sự tăng kích thước và khối lượng cơ thể do tăng số lượng và kích thước tế bào", "Quá trình biến đổi về chất và phát sinh hình thái cơ quan", "Sự thay đổi về chức năng sinh lý của các mô trong cơ thể"],
+                ans: 1,
+                explain: "Theo định nghĩa tại bài 15, sinh trưởng là sự tăng lên về kích thước và khối lượng của cơ thể do sự tăng lên về số lượng và kích thước của các tế bào."
+            },
+            {
+                q: "Mô phân sinh là nhóm các tế bào có đặc điểm gì?",
+                options: ["Tế bào đã phân hóa và không còn khả năng phân chia", "Tế bào chưa phân hóa và có khả năng phân chia liên tục", "Tế bào chỉ có ở lá và hoa của thực vật", "Tế bào chuyên hóa chức năng dẫn truyền nước và muối khoáng"],
+                ans: 1,
+                explain: "Tại bài 16, mô phân sinh được định nghĩa là nhóm các tế bào chưa phân hóa và có khả năng phân chia liên tục để tạo ra các tế bào mới giúp cây sinh trưởng."
+            },
+            {
+                q: "Loại mô phân sinh nào giúp cây một lá mầm tăng trưởng chiều dài của lóng?",
+                options: ["Mô phân sinh đỉnh rễ", "Mô phân sinh bên", "Mô phân sinh lóng", "Mô phân sinh đỉnh thân"],
+                ans: 2,
+                explain: "Dựa trên hình ảnh về các loại mô phân sinh ở bài 16, mô phân sinh lóng nằm ở gốc của các mắt lóng và giúp tăng chiều dài của lóng, đặc biệt phổ biến ở cây một lá mầm."
+            },
+            {
+                q: "Hormone nào sau đây thuộc nhóm hormone kích thích sinh trưởng ở thực vật?",
+                options: ["Abscisic acid (ABA)", "Ethylene", "Auxin", "Florigen"],
+                ans: 2,
+                explain: "Bảng hệ thống hormone ở bài 16 liệt kê Auxin, GA và Cytokinin là các hormone thuộc nhóm kích thích sinh trưởng, trong khi Ethylene và ABA thuộc nhóm ức chế."
+            },
+            {
+                q: "Động vật nào sau đây có hệ thần kinh dạng chuỗi hạch?",
+                options: ["Thủy tức", "Giun đất", "Người", "Amoeba"],
+                ans: 1,
+                explain: "Theo sơ đồ tiến hóa hệ thần kinh bài 13, giun đất và côn trùng là các đại diện tiêu biểu có hệ thần kinh dạng chuỗi hạch nằm dọc theo cơ thể."
+            },
+            {
+                q: "Phản xạ có điều kiện có đặc điểm nào sau đây?",
+                options: ["Có tính di truyền và bền vững", "Mang tính chất loài và bẩm sinh", "Được hình thành qua học tập và có thể mất đi", "Chỉ bao gồm 2 khâu trong cung phản xạ"],
+                ans: 2,
+                explain: "Dựa vào phần phân loại phản xạ ở bài 13, phản xạ có điều kiện được hình thành thông qua quá trình học tập, không di truyền và có thể bị mất nếu không được củng cố."
+            },
+            {
+                q: "Chu kỳ sống của một sinh vật (vòng đời) được tính từ khi nào?",
+                options: ["Từ khi trưởng thành đến khi sinh sản", "Từ khi sinh ra đến khi trưởng thành", "Từ khi sinh ra đến khi trưởng thành và sinh sản", "Từ khi già đi đến khi chết"],
+                ans: 2,
+                explain: "Khái niệm vòng đời trong bài 15 nêu rõ đó là trình tự các giai đoạn sinh vật trải qua từ khi sinh ra, lớn lên, trưởng thành và bắt đầu sinh sản."
+            },
+            {
+                q: "Hormone thực vật nào có vai trò chính trong việc thúc đẩy quá trình chín của quả?",
+                options: ["Auxin", "Cytokinin", "Gibberellin", "Ethylene"],
+                ans: 3,
+                explain: "Bảng vai trò các hormone ở bài 16 xác định Ethylene là hormone ở dạng khí có vai trò chủ đạo trong việc thúc đẩy quả nhanh chín."
+            },
+            {
+                q: "Chiều hướng tiến hóa của hệ thần kinh ở động vật diễn ra như thế nào?",
+                options: ["Từ dạng ống đến dạng lưới rồi đến dạng chuỗi hạch", "Từ đơn giản đến phức tạp, từ phản ứng toàn thân đến phản ứng chính xác", "Từ tập trung đến phân tán khắp cơ thể", "Từ phản xạ có điều kiện đến tập tính bẩm sinh"],
+                ans: 1,
+                explain: "Sơ đồ bài 13 cho thấy chiều hướng tiến hóa là từ chưa có hệ thần kinh đến hệ thần kinh lưới, chuỗi hạch và cuối cùng là dạng ống, giúp phản ứng ngày càng phức tạp và chính xác hơn."
+            },
+            {
+                q: "Tại sao phản ứng của động vật có hệ thần kinh dạng lưới thường tiêu tốn nhiều năng lượng?",
+                options: ["Vì chỉ có một vài tế bào tham gia phản ứng", "Vì các tế bào thần kinh liên kết mạng lưới khiến toàn bộ cơ thể co lại", "Vì hệ thần kinh này đã có não bộ điều khiển rất phức tạp", "Vì chúng phải di chuyển quãng đường dài"],
+                ans: 1,
+                explain: "Bài 13 mô tả ở Thủy tức (hệ thần kinh lưới), khi kích thích tại một điểm, xung thần kinh lan tỏa làm co toàn bộ cơ thể, gây tiêu tốn nhiều năng lượng."
+            },
+            {
+                q: "Việc ứng dụng tập tính 'Học liên hệ' (nhấn chuông cho chó ăn) thuộc lĩnh vực nào?",
+                options: ["Chăm sóc sức khỏe", "Bảo vệ môi trường", "Chăn nuôi và huấn luyện thú", "Sản xuất phân bón"],
+                ans: 2,
+                explain: "Hình ảnh bài 14 cho thấy các thí nghiệm về học liên hệ được áp dụng rộng rãi trong việc huấn luyện vật nuôi và dạy thú làm xiếc."
+            },
+            {
+                q: "Sự khác biệt cơ bản giữa sinh trưởng sơ cấp và sinh trưởng thứ cấp là gì?",
+                options: ["Sơ cấp tăng ngang, thứ cấp tăng dài", "Sơ cấp ở cây 2 lá mầm, thứ cấp ở mọi cây", "Sơ cấp tăng dài (đỉnh), thứ cấp tăng ngang (bên)", "Do hormone Ethylene và hormone Auxin"],
+                ans: 2,
+                explain: "Theo bài 16, sinh trưởng sơ cấp giúp cây dài ra nhờ mô phân sinh đỉnh, còn sinh trưởng thứ cấp giúp to ra về bề ngang nhờ mô phân sinh bên."
+            },
+            {
+                q: "Mối quan hệ giữa sinh trưởng và phát triển là gì?",
+                options: ["Hoàn toàn độc lập", "Sinh trưởng là cơ sở của phát triển, đan xen mật thiết", "Phát triển xong thì sinh trưởng mới bắt đầu", "Sinh trưởng chỉ có ở thực vật"],
+                ans: 1,
+                explain: "Sơ đồ bài 15 chỉ rõ sinh trưởng và phát triển gắn bó mật thiết, sinh trưởng tạo tiền đề cho sự phát triển hình thái và chức năng."
+            },
+            {
+                q: "Một cây Baobab có thể sống hàng ngàn năm, giá trị này được gọi là gì?",
+                options: ["Vòng đời", "Tuổi thọ", "Giai đoạn sinh sản", "Tốc độ sinh trưởng"],
+                ans: 1,
+                explain: "Thời gian sống của một cá thể từ khi sinh ra đến khi chết được gọi là tuổi thọ (Longevity)."
+            },
+            {
+                q: "Khi nói về hormone Abscisic acid (ABA), nhận định nào sau đây là đúng?",
+                options: ["Kích thích nảy mầm hạt", "Thúc đẩy ra hoa", "Đóng khí khổng khi gặp hạn và gây ngủ hạt", "Kéo dài tế bào đỉnh thân"],
+                ans: 2,
+                explain: "Bảng hormone bài 16 nêu rõ ABA gây đóng khí khổng để bảo vệ cây và thúc đẩy trạng thái ngủ nghỉ của hạt."
+            },
+            {
+                q: "Hình thức học tập 'Giải quyết vấn đề' thường thấy ở nhóm nào?",
+                options: ["Đơn bào", "Hệ thần kinh dạng lưới", "Bộ Linh trưởng và con người", "Kiến và ong"],
+                ans: 2,
+                explain: "Khỉ (Linh trưởng) biết dùng công cụ thông minh để lấy thức ăn là biểu hiện của mức độ học tập cao: giải quyết vấn đề."
+            },
+            {
+                q: "Sự hình thành vòng năm ở thân cây gỗ là kết quả của quá trình nào?",
+                options: ["Sinh trưởng sơ cấp mùa xuân", "Sinh trưởng thứ cấp không đều qua các mùa", "Hoạt động mô phân sinh đỉnh", "Trao đổi chất ở lá"],
+                ans: 1,
+                explain: "Hoạt động của tầng mạch dẫn (sinh trưởng thứ cấp) thay đổi theo mùa tạo ra các lớp gỗ màu sắc khác nhau hình thành vòng năm."
+            },
+            {
+                q: "Hiện tượng 'Xuân hóa' ở thực vật liên quan đến yếu tố nào?",
+                options: ["Ánh sáng mạnh", "Quang chu kỳ", "Nhiệt độ thấp", "Độ ẩm"],
+                ans: 2,
+                explain: "Xuân hóa gắn liền với tác động của nhiệt độ thấp để kích thích cây ra hoa."
+            },
+            {
+                q: "Hành vi tránh kẻ thù, tìm bạn tình được gọi chung là gì?",
+                options: ["Phản xạ không điều kiện", "Vai trò của tập tính", "Phát triển hình thái", "Sinh trưởng sơ cấp"],
+                ans: 1,
+                explain: "Bài 14 xác định các hoạt động này là những vai trò quan trọng của tập tính giúp động vật thích nghi và tồn tại."
+            },
+            {
+                q: "Trong nông nghiệp, hormone Gibberellin (GA) dùng để làm gì?",
+                options: ["Diệt cỏ dại", "Kích thích ra rễ", "Kích thích nảy mầm và tạo quả không hạt", "Làm chậm chín quả"],
+                ans: 2,
+                explain: "GA được dùng để kích thích nảy mầm, tăng chiều dài thân và sản xuất quả không hạt."
+            },
+            {
+                q: "Để bảo vệ hệ thần kinh, chúng ta cần tránh điều gì?",
+                options: ["Ngủ đủ giấc", "Dùng chất kích thích (ma túy, rượu...)", "Tập thể dục", "Ăn uống đủ chất"],
+                ans: 1,
+                explain: "Chất kích thích gây nghiện và thay đổi cấu trúc, chức năng não bộ nên cần phải tránh."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let timeLeft = 45;
+        let timerInterval;
+
+        const praise = ["Tuyệt vời!", "Chính xác!", "Em rất giỏi!", "Quá siêu!", "Đỉnh cao!"];
+        const encourage = ["Cố gắng lên nhé!", "Gần đúng rồi!", "Đừng nản lòng!", "Em sẽ làm tốt hơn!", "Tiếp tục cố gắng!"];
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentQuestion >= questions.length) {
+                showResults();
+                return;
+            }
+
+            const q = questions[currentQuestion];
+            document.getElementById('current-q-num').innerText = currentQuestion + 1;
+            document.getElementById('question-text').innerText = q.q;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option w-full p-4 text-left border-2 border-gray-200 rounded-xl hover:border-green-500 hover:bg-green-50 font-medium text-gray-700 flex items-start gap-3";
+                btn.innerHTML = `<span class="bg-gray-100 px-2 rounded font-bold">${String.fromCharCode(65 + index)}</span> <span>${opt}</span>`;
+                btn.onclick = () => checkAnswer(index);
+                optionsContainer.appendChild(btn);
+            });
+
+            resetTimer();
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 45;
+            const bar = document.getElementById('timer-bar');
+            bar.style.width = '100%';
+            bar.classList.remove('bg-red-500');
+            bar.classList.add('bg-orange-500');
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const percent = (timeLeft / 45) * 100;
+                bar.style.width = percent + '%';
+                
+                if (timeLeft <= 10) {
+                    bar.classList.remove('bg-orange-500');
+                    bar.classList.add('bg-red-500');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    checkAnswer(-1); // Timeout
+                }
+            }, 1000);
+        }
+
+        function checkAnswer(selectedIndex) {
+            clearInterval(timerInterval);
+            const q = questions[currentQuestion];
+            const isCorrect = selectedIndex === q.ans;
+            
+            const modal = document.getElementById('feedback-modal');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const msg = document.getElementById('feedback-msg');
+            const explanation = document.getElementById('feedback-explanation');
+
+            if (isCorrect) {
+                score += 10;
+                document.getElementById('current-score').innerText = score;
+                icon.innerText = "🌟";
+                title.innerText = praise[Math.floor(Math.random() * praise.length)];
+                title.className = "text-2xl font-bold mb-2 text-green-600";
+                msg.innerText = "Em đã trả lời đúng câu hỏi này.";
+            } else {
+                icon.innerText = "💡";
+                title.innerText = encourage[Math.floor(Math.random() * encourage.length)];
+                title.className = "text-2xl font-bold mb-2 text-orange-600";
+                msg.innerHTML = selectedIndex === -1 ? "Hết thời gian rồi!" : `Đáp án đúng là: <b class="text-green-600">${q.options[q.ans]}</b>`;
+            }
+
+            explanation.innerText = q.explain;
+            modal.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+            currentQuestion++;
+            showQuestion();
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            
+            let msg = "";
+            if (score >= 230) msg = "Xuất sắc! Em là một chuyên gia Sinh học thực thụ! 🏆";
+            else if (score >= 180) msg = "Rất tốt! Em nắm vững kiến thức bài học rồi đấy! 👍";
+            else if (score >= 120) msg = "Khá tốt! Hãy ôn lại một chút để đạt điểm cao hơn nhé! 📚";
+            else msg = "Cần cố gắng thêm nhé! Đừng bỏ cuộc, em sẽ làm được! 💪";
+            
+            document.getElementById('performance-msg').innerText = msg;
+        }
+    </script>
+</body>
+</html>
